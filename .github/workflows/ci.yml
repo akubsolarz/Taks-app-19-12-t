@@ -74,15 +74,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [tasks-api, title-normalizer] # ${{matrix.service}}
+        service: [tasks-api, title-normalizer]
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t ${{matrix.service}} services/${{matrix.service}}
-      # trivy-action v0.36.0
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+
+      - name: Build Docker image
+        run: docker build -t ${{ matrix.service }}:latest services/${{ matrix.service }}
+
+      - name: Check Docker images
+        run: docker images
+
+      - name: Scan Docker image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        env:
+          TRIVY_DEBUG: "true"
         with:
-          image-ref: ${{matrix.service}}
-          severity: CRITICAL,HIGH
+          scan-type: "image"
+          image-ref: "${{ matrix.service }}:latest"
+          format: "table"
+          severity: "HIGH,CRITICAL"
           ignore-unfixed: true
           exit-code: "1"
 
